@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FragkiskosOSource.ai · Τοπική AI για το γραφείο</title>
+<meta name="description" content="Ρώτα τα έγγραφα της εταιρείας σου, χωρίς να φύγουν από το γραφείο. AI που τρέχει στους υπολογιστές που ήδη έχετε.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%23161412'/%3E%3Ccircle cx='14' cy='14' r='7' fill='%23ff5b1f'/%3E%3C/svg%3E">
+<style>
+/* Same tokens as the app (web/ui/src/index.css), dark "instrument panel". */
+:root {
+  --bg: #0b0b0b; --panel: #121212; --raised: #181818; --ink: #eeeae4; --soft: #bdb7af;
+  --muted: #7a756f; --line: #262422; --line-strong: #383532; --accent: #ff5b1f;
+  --accent-hot: #ff7a45; --accent-soft: #2a1409; --ok: #3ccf8e; --warn: #f5b546; --dot: rgba(238,234,228,.09);
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1, "ss01" 1; }
+::selection { background: var(--accent); color: #fff; }
+a { color: inherit; }
+code, .mono { font-family: var(--mono); }
+code { font-size: .86em; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.kicker { font: 10.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.kicker::before { content: "•"; color: var(--accent); margin-right: .6em; }
+.dot-grid { background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 78%); mask-image: radial-gradient(ellipse at center, #000 35%, transparent 78%); }
+.muted { color: var(--muted); } .soft { color: var(--soft); } .accent { color: var(--accent); }
+h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; }
+h2 { font-size: clamp(26px, 3.4vw, 36px); font-weight: 600; margin: 10px 0 12px; }
+h3 { font-size: 17px; font-weight: 600; }
+section { padding: 88px 0; border-top: 1px dashed var(--line); }
+.lead { color: var(--soft); max-width: 680px; font-size: 16.5px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; padding: 11px 18px; text-decoration: none;
+  font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--line-strong); transition: .15s; cursor: pointer; background: none; color: var(--ink); }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hot); color: #fff; }
+.btn svg { width: 15px; height: 15px; }
+
+/* header */
+header { position: sticky; top: 0; z-index: 10; background: rgba(11,11,11,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 650; letter-spacing: -.01em; }
+.brand b { color: var(--accent); font-weight: 650; }
+nav { display: flex; gap: 20px; margin-left: auto; }
+nav a { text-decoration: none; font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+nav a:hover { color: var(--ink); }
+header .btn { padding: 8px 12px; }
+@media (max-width: 760px) { nav { display: none; } header .btn { margin-left: auto; } }
+
+/* hero */
+.hero { position: relative; padding: 84px 0 72px; overflow: hidden; }
+.hero .dot-grid { position: absolute; inset: -40px 0 0; pointer-events: none; }
+.hero-grid { position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
+.hero h1 { font-size: clamp(36px, 5.6vw, 62px); font-weight: 650; margin: 18px 0 20px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 14px; }
+.cta-note { font: 11.5px var(--mono); color: var(--muted); }
+.cta-note a { color: var(--soft); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 52px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stats div { padding: 16px 18px; background: var(--panel); border-right: 1px dashed var(--line); }
+.stats div:last-child { border-right: 0; }
+.stats b { display: block; font: 600 22px var(--mono); letter-spacing: -.02em; }
+.stats span { font-size: 12.5px; color: var(--muted); }
+.orb-box { position: relative; display: grid; place-items: center; }
+.orb-box svg.orb { width: min(100%, 380px); height: auto; color: var(--ink); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.orb-spin { animation: spin 90s linear infinite; transform-origin: center; }
+.chip { position: absolute; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 10px; font: 11px var(--mono); color: var(--soft); white-space: nowrap; }
+.chip i { font-style: normal; color: var(--ok); }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } .orb-box { order: -1; max-width: 300px; margin: 0 auto; } .stats { grid-template-columns: repeat(2, 1fr); } .stats div:nth-child(2) { border-right: 0; } .stats div:nth-child(-n+2) { border-bottom: 1px dashed var(--line); } }
+
+/* agents */
+.agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
+.agent { padding: 20px; display: grid; grid-template-columns: 56px 1fr; gap: 16px; transition: border-color .15s; }
+.agent:hover { border-color: var(--line-strong); }
+.agent svg { width: 56px; height: 56px; border-radius: 10px; }
+.agent .code { font: 10.5px var(--mono); color: var(--accent); letter-spacing: .12em; }
+.agent h3 { margin: 2px 0 0; }
+.agent .role { font-size: 13px; color: var(--muted); }
+.agent p { grid-column: 1 / -1; color: var(--soft); font-size: 14px; }
+.agent q { grid-column: 1 / -1; font: italic 13px var(--sans); color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; quotes: "«" "»"; }
+@keyframes px-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+.px-eye { transform-box: fill-box; transform-origin: center; animation: px-blink 5.5s infinite; }
+@media (max-width: 900px) { .agents { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .agents { grid-template-columns: 1fr; } }
+
+/* install */
+.install { display: grid; grid-template-columns: .8fr 1.2fr; gap: 36px; margin-top: 40px; align-items: start; }
+.steps { list-style: none; counter-reset: s; display: grid; gap: 12px; }
+.steps li { counter-increment: s; padding: 16px 18px 16px 58px; position: relative; }
+.steps li::before { content: "0" counter(s); position: absolute; left: 18px; top: 16px; font: 600 13px var(--mono); color: var(--accent); }
+.steps li p { color: var(--soft); font-size: 14px; margin-top: 3px; }
+.term { background: #0e0d0c; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px -30px rgba(255,91,31,.18); }
+.term-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.term-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--line-strong); }
+.term-bar span { margin-left: 8px; font: 11px var(--mono); color: var(--muted); }
+.term pre { font: 12px/1.65 var(--mono); padding: 16px 18px; height: 430px; overflow: hidden; white-space: pre-wrap; word-break: break-word; color: var(--soft); }
+.term .h { color: var(--accent); font-weight: 700; } .term .c { color: #5fb6d9; } .term .g { color: var(--ok); } .term .d { color: var(--muted); } .term .w { color: var(--ink); }
+@keyframes blink { 50% { opacity: 0; } }
+.caret::after { content: "▍"; color: var(--accent); animation: blink 1s step-end infinite; }
+@media (max-width: 860px) { .install { grid-template-columns: 1fr; } .term pre { height: 360px; font-size: 11px; } }
+
+/* downloads */
+.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
+.dl { padding: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+.dl.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.dl.mine::after { content: "για τον υπολογιστή σου"; position: absolute; top: -10px; right: 14px; background: var(--accent); color: #fff; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; }
+.dl-head { display: flex; align-items: center; gap: 12px; }
+.dl-head svg { width: 30px; height: 30px; color: var(--ink); }
+.dl-head small { display: block; font: 11px var(--mono); color: var(--muted); }
+.dl .meta { font: 11px var(--mono); color: var(--muted); display: grid; gap: 4px; }
+.dl .sha { cursor: pointer; border-bottom: 1px dotted var(--line-strong); }
+.dl .sha:hover { color: var(--soft); }
+.dl ul { list-style: none; font-size: 13px; color: var(--soft); display: grid; gap: 3px; }
+.dl ul li::before { content: "— "; color: var(--muted); }
+.dl .btn { justify-content: center; margin-top: auto; }
+.dl-alt { font-size: 12.5px; color: var(--muted); }
+.notice { margin-top: 18px; padding: 16px 18px; font-size: 13.5px; color: var(--soft); display: grid; gap: 6px; border-style: dashed; }
+.notice b { color: var(--ink); }
+@media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .dl-grid { grid-template-columns: 1fr; } }
+
+/* technical */
+.tech-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 8px; }
+.tech-nav a { font: 11px var(--mono); text-decoration: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--soft); }
+.tech-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.block { margin-top: 56px; }
+.block > h3 { font-size: 21px; margin: 8px 0 10px; }
+.block > p { color: var(--soft); max-width: 760px; }
+.diagram { margin-top: 22px; padding: 18px; overflow-x: auto; }
+.diagram svg { display: block; min-width: 860px; width: 100%; height: auto; }
+.flow-line { stroke-dasharray: 4 4; animation: flow .8s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+.flow { list-style: none; counter-reset: f; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+.flow li { counter-increment: f; padding: 16px; }
+.flow li::before { content: counter(f, decimal-leading-zero); display: block; font: 600 11px var(--mono); color: var(--accent); margin-bottom: 6px; }
+.flow li b { display: block; margin-bottom: 4px; }
+.flow li span { font-size: 13.5px; color: var(--soft); }
+@media (max-width: 860px) { .flow { grid-template-columns: 1fr; } }
+.tbl { margin-top: 20px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+th { text-align: left; font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 11px 14px; border-bottom: 1px solid var(--line-strong); }
+td { padding: 11px 14px; border-bottom: 1px dashed var(--line); color: var(--soft); vertical-align: top; }
+td:first-child { color: var(--ink); }
+tr:last-child td { border-bottom: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+.two .card { padding: 20px; }
+.two h4 { font-size: 15px; margin-bottom: 8px; }
+.checks { list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--soft); }
+.checks li { padding-left: 22px; position: relative; }
+.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+.checks.warn li::before { content: "!"; color: var(--warn); left: 4px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.bars { display: grid; gap: 10px; margin-top: 14px; }
+.bar { display: grid; grid-template-columns: 150px 1fr 60px; gap: 12px; align-items: center; font: 12px var(--mono); color: var(--soft); }
+.bar div { height: 8px; background: var(--raised); border-radius: 99px; overflow: hidden; }
+.bar div span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bar b { color: var(--ink); text-align: right; font-weight: 500; }
+
+footer { border-top: 1px solid var(--line); padding: 40px 0 60px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--raised); border: 1px solid var(--line-strong); padding: 9px 14px; border-radius: 8px; font: 12px var(--mono); transition: .2s; pointer-events: none; }
+.toast.on { opacity: 1; transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .orb-spin, .px-eye, .flow-line, .caret::after { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top"><span id="logo"></span><span>FragkiskosOSource<b>.ai</b></span></a>
+    <nav>
+      <a href="#agents">Πράκτορες</a>
+      <a href="#install">Εγκατάσταση</a>
+      <a href="#tech">Τεχνική ανάλυση</a>
+      <a href="#download">Λήψη</a>
+    </nav>
+    <a class="btn primary" href="#download">Λήψη</a>
+  </div>
+</header>
+
+<main id="top">
+<!-- ── hero ─────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="dot-grid"></div>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">Τοπική AI για το γραφείο · <span class="js-version">έκδοση —</span></div>
+      <h1>Ρώτα τα έγγραφα της εταιρείας σου. <em>Χωρίς να φύγουν από το γραφείο.</em></h1>
+      <p class="lead">Το βάζεις στους υπολογιστές που ήδη έχετε και αυτοί δουλεύουν μαζί σαν ένας. Βρίσκει πράγματα μέσα στα PDF και στα Word σας, γράφει, φτιάχνει logo, τακτοποιεί αρχεία. Και όλα γίνονται εκεί, στο γραφείο σας, όχι σε κάποιο cloud.</p>
+      <div class="cta">
+        <a class="btn primary js-main-dl" href="#download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          <span class="js-main-label">Λήψη</span>
+        </a>
+        <a class="btn" href="#tech">Τεχνική ανάλυση</a>
+      </div>
+      <div class="cta-note js-main-note">Δωρεάν · Mac, Windows, Linux · χωρίς λογαριασμό</div>
+    </div>
+    <div class="orb-box">
+      <svg class="orb" id="orb" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
+      <div class="chip" style="top:12%;left:-2%"><i>●</i> master · 192.168.1.20</div>
+      <div class="chip" style="bottom:20%;right:-4%"><i>●</i> 3 workers · έτοιμοι</div>
+      <div class="chip" style="bottom:4%;left:8%">0 bytes προς cloud</div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div><b>0</b><span>αρχεία σας ανεβαίνουν σε cloud</span></div>
+      <div><b>6</b><span>βοηθοί, ο καθένας για άλλη δουλειά</span></div>
+      <div><b>1–20</b><span>υπολογιστές, όσους έχει το γραφείο</span></div>
+      <div><b>1</b><span>αρχείο να εγκαταστήσεις, κανένας server</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── agents ───────────────────────────────────────────────────────── -->
+<section id="agents">
+  <div class="wrap">
+    <div class="kicker">01 · Πράκτορες</div>
+    <h2>Γνώρισε την ομάδα</h2>
+    <p class="lead">Δεν είναι ένα chat που τα κάνει όλα μέτρια. Είναι έξι χαρακτήρες, και ο καθένας είναι καλός σε κάτι συγκεκριμένο.</p>
+    <div class="agents" id="agent-list"></div>
+  </div>
+</section>
+
+<!-- ── install ──────────────────────────────────────────────────────── -->
+<section id="install">
+  <div class="wrap">
+    <div class="kicker">02 · Εγκατάσταση</div>
+    <h2>Το στήνεις μόνος σου</h2>
+    <p class="lead">Κατεβάζεις, κάνεις διπλό κλικ και απαντάς σε δύο ερωτήσεις. Δεν χρειάζεσαι τεχνικό ούτε κωδικό διαχειριστή. Και δεν γίνεται τίποτα κρυφά: σε κάθε βήμα βλέπεις τι κάνει στον υπολογιστή σου και γιατί.</p>
+    <div class="install">
+      <ol class="steps">
+        <li class="card"><h3>Κατέβασε το zip</h3><p>Περίπου 8 MB. Ο installer ελέγχει πρώτα ότι κατέβηκε σωστά.</p></li>
+        <li class="card"><h3>Διπλό κλικ στο «Εγκατάσταση»</h3><p>Σε ρωτά αν είναι ο πρώτος υπολογιστής του γραφείου και πού κρατάτε τα έγγραφα. Τα υπόλοιπα τα κάνει μόνος του.</p></li>
+        <li class="card"><h3>Πιες έναν καφέ</h3><p>Ο πρώτος υπολογιστής κατεβάζει το AI, περίπου 9 GB. Οι επόμενοι το παίρνουν από αυτόν, μέσα από το δίκτυο του γραφείου.</p></li>
+        <li class="card"><h3>Ρώτα</h3><p>Βάλε PDF, Word και PowerPoint στον φάκελο εγγράφων και ρώτα όπως θα ρωτούσες έναν συνάδελφο.</p></li>
+      </ol>
+      <div class="term" aria-label="Παράδειγμα εγκατάστασης">
+        <div class="term-bar"><i></i><i></i><i></i><span>Εγκατάσταση FragkiskosOSource.command</span></div>
+        <pre id="term"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── technical ────────────────────────────────────────────────────── -->
+<section id="tech">
+  <div class="wrap">
+    <div class="kicker">03 · Τεχνική ανάλυση</div>
+    <h2>Για όσους θέλουν να δουν από μέσα</h2>
+    <p class="lead">Αν σε ενδιαφέρει πώς δουλεύει, εδώ είναι όλα. Με δυο λόγια: ένα πρόγραμμα σε Go σε κάθε υπολογιστή, το Ollama τρέχει τα μοντέλα, ένας υπολογιστής κάνει τον «αρχηγό» (master) και οι άλλοι βοηθούν (workers). Βρίσκουν ο ένας τον άλλον μόνοι τους.</p>
+    <div class="tech-nav">
+      <a href="#t-arch">Αρχιτεκτονική</a><a href="#t-rag">Ροή ερώτησης</a><a href="#t-models">Μοντέλα</a><a href="#t-stack">Τεχνολογίες</a>
+      <a href="#t-iris">Ίρις</a><a href="#t-forge">Ήφαιστος</a><a href="#t-sec">Ασφάλεια</a><a href="#t-ports">Θύρες</a><a href="#t-installer">Installer</a><a href="#t-limits">Περιορισμοί</a>
+    </div>
+
+    <div class="block" id="t-arch">
+      <div class="kicker">Αρχιτεκτονική</div>
+      <h3>Ένας αρχηγός, πολλοί βοηθοί</h3>
+      <p>Ο master κρατά τα έγγραφα και μιλά με όλους. Όταν προκύψει βαριά δουλειά, π.χ. να διαβαστούν 200 PDF, τη μοιράζει σε όποιον υπολογιστή κάθεται. Αν κάποιος κλείσει στη μέση, τη δουλειά του την παίρνει άλλος. Τα μοντέλα κατεβαίνουν από το internet μία φορά, και οι υπόλοιποι τα παίρνουν από τον master. Ό,τι ταξιδεύει ανάμεσά τους είναι κρυπτογραφημένο.</p>
+      <div class="card diagram">
+        <svg viewBox="0 0 1000 400" font-family="ui-monospace, Menlo, monospace" font-size="11">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5b1f"/></marker>
+            <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a756f"/></marker>
+          </defs>
+          <!-- LAN boundary -->
+          <rect x="150" y="18" width="838" height="364" rx="14" fill="none" stroke="#383532" stroke-dasharray="5 5"/>
+          <text x="170" y="40" fill="#7a756f" letter-spacing="2">LAN ΓΡΑΦΕΙΟΥ · 192.168.x.x</text>
+          <!-- internet -->
+          <rect x="14" y="40" width="112" height="86" rx="10" fill="#121212" stroke="#262422"/>
+          <text x="70" y="64" fill="#eeeae4" text-anchor="middle" font-size="12">Internet</text>
+          <text x="70" y="84" fill="#7a756f" text-anchor="middle">GitHub</text>
+          <text x="70" y="99" fill="#7a756f" text-anchor="middle">ollama registry</text>
+          <text x="70" y="114" fill="#7a756f" text-anchor="middle">huggingface</text>
+          <path d="M126 84 C 200 84, 230 120, 288 120" fill="none" stroke="#7a756f" stroke-dasharray="3 4" marker-end="url(#arg)"/>
+          <text x="150" y="150" fill="#7a756f">μία φορά: Ollama,</text>
+          <text x="150" y="164" fill="#7a756f">μοντέλα (sha256)</text>
+          <!-- desktop app -->
+          <rect x="14" y="250" width="112" height="86" rx="10" fill="#121212" stroke="#262422"/>
+          <text x="70" y="276" fill="#eeeae4" text-anchor="middle" font-size="12">Εφαρμογή</text>
+          <text x="70" y="296" fill="#7a756f" text-anchor="middle">σε κάθε PC</text>
+          <text x="70" y="311" fill="#7a756f" text-anchor="middle">μόνο 127.0.0.1</text>
+          <path d="M126 292 C 220 292, 230 250, 288 250" fill="none" stroke="#ff5b1f" class="flow-line" marker-end="url(#ar)"/>
+          <text x="168" y="318" fill="#bdb7af">mTLS · SSE</text>
+          <!-- master -->
+          <rect x="290" y="60" width="410" height="290" rx="12" fill="#181818" stroke="#ff5b1f"/>
+          <text x="310" y="86" fill="#ff5b1f" font-weight="700" letter-spacing="1.5">MASTER</text>
+          <text x="680" y="86" fill="#7a756f" text-anchor="end">lan-mind (Go)</text>
+          <g fill="#121212" stroke="#383532">
+            <rect x="306" y="100" width="186" height="54" rx="7"/><rect x="500" y="100" width="186" height="54" rx="7"/>
+            <rect x="306" y="164" width="186" height="54" rx="7"/><rect x="500" y="164" width="186" height="54" rx="7"/>
+            <rect x="306" y="228" width="186" height="54" rx="7"/><rect x="500" y="228" width="186" height="54" rx="7"/>
+          </g>
+          <g fill="#eeeae4" font-size="11.5">
+            <text x="318" y="122">6 πράκτορες</text><text x="512" y="122">RAG · chromem-go</text>
+            <text x="318" y="186">Ευρετήριο εγγράφων</text><text x="512" y="186">Dispatcher</text>
+            <text x="318" y="250">Workers · scheduler</text><text x="512" y="250">Cache μοντέλων</text>
+          </g>
+          <g fill="#7a756f" font-size="10.5">
+            <text x="318" y="140">KNW AST EDT FIL IMG FRG</text><text x="512" y="140">embeddings + παραπομπές</text>
+            <text x="318" y="204">fsnotify · PDF · DOCX · OCR</text><text x="512" y="204">ελεύθερος κόμβος · failover</text>
+            <text x="318" y="268">έγκριση με plan hash</text><text x="512" y="268">μοντέλα στο LAN (TLS)</text>
+          </g>
+          <rect x="306" y="294" width="186" height="40" rx="7" fill="#2a1409" stroke="#ff5b1f" stroke-opacity=".5"/>
+          <text x="318" y="318" fill="#ffa47a">Ollama :11434</text>
+          <rect x="500" y="294" width="186" height="40" rx="7" fill="#2a1409" stroke="#ff5b1f" stroke-opacity=".5"/>
+          <text x="512" y="318" fill="#ffa47a">sd-server :7473 (εικόνες)</text>
+          <!-- workers -->
+          <g>
+            <rect x="790" y="60" width="180" height="80" rx="10" fill="#181818" stroke="#383532"/>
+            <rect x="790" y="160" width="180" height="80" rx="10" fill="#181818" stroke="#383532"/>
+            <rect x="790" y="260" width="180" height="80" rx="10" fill="#181818" stroke="#383532"/>
+          </g>
+          <g fill="#3ccf8e" font-weight="700" letter-spacing="1.2"><text x="806" y="84">WORKER</text><text x="806" y="184">WORKER</text><text x="806" y="284">WORKER</text></g>
+          <g fill="#bdb7af"><text x="806" y="104">16 GB · gemma3:12b</text><text x="806" y="204">8 GB · bge-m3</text><text x="806" y="304">8 GB · bge-m3</text></g>
+          <g fill="#7a756f"><text x="806" y="122">chat · embed · extract</text><text x="806" y="222">embed · extract · OCR</text><text x="806" y="322">embed · extract · OCR</text></g>
+          <g fill="none" stroke="#ff5b1f" class="flow-line" marker-end="url(#ar)">
+            <path d="M700 130 C 750 130, 750 100, 788 100"/><path d="M700 200 L 788 200"/><path d="M700 270 C 750 270, 750 300, 788 300"/>
+          </g>
+          <text x="712" y="192" fill="#bdb7af">tasks</text>
+          <text x="712" y="226" fill="#7a756f">mTLS</text>
+          <text x="980" y="370" fill="#7a756f" text-anchor="end">TLS 1.3 με πιστοποιητικό σε κάθε PC · heartbeat WSS · mDNS · UDP 7471</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="block" id="t-rag">
+      <div class="kicker">Ροή ερώτησης</div>
+      <h3>Τι γίνεται όταν ρωτάς «Πόσες μέρες άδεια δικαιούμαι;»</h3>
+      <ol class="flow">
+        <li class="card"><b>Βλέπει το αρχείο</b><span>Μόλις βάλεις ένα αρχείο στον φάκελο, το πρόγραμμα το καταλαβαίνει σε δύο δευτερόλεπτα (fsnotify) και το δίνει σε όποιον υπολογιστή είναι ελεύθερος.</span></li>
+        <li class="card"><b>Βγάζει το κείμενο</b><span>PDF (με PDFium σε WebAssembly), Word, PowerPoint, πρακτικά από το Teams. Αν μια σελίδα είναι σκαναρισμένη, τη «διαβάζει» με το μοντέλο όρασης.</span></li>
+        <li class="card"><b>Το κόβει σε κομμάτια</b><span>Κάθε κομμάτι γίνεται ένα «αποτύπωμα νοήματος» (embedding) με το <code>bge-m3</code>, και φυλάγεται στο chromem-go.</span></li>
+        <li class="card"><b>Βρίσκει τα σχετικά</b><span>Η ερώτησή σου γίνεται κι αυτή αποτύπωμα, και βρίσκονται τα κομμάτια που λένε το ίδιο, ακόμα κι αν δεν έχουν τις ίδιες λέξεις.</span></li>
+        <li class="card"><b>Απαντά με πηγές</b><span>Το <code>gemma3:12b</code> γράφει την απάντηση μόνο από αυτά τα κομμάτια, και βλέπεις από πού βγήκε κάθε πρόταση.</span></li>
+        <li class="card"><b>Ή σου λέει «δεν το βρίσκω»</b><span>Αν τα έγγραφα δεν το λένε, η Αθηνά δεν το βγάζει από το μυαλό της. Σου λέει τι λένε.</span></li>
+      </ol>
+    </div>
+
+    <div class="block" id="t-models">
+      <div class="kicker">Μοντέλα ανά υλικό</div>
+      <h3>Διαλέγει μόνο του τι χωράει</h3>
+      <p>Δεν χρειάζεται να ξέρεις τι είναι μοντέλο. Το πρόγραμμα κοιτάζει πόση μνήμη (και κάρτα γραφικών) έχει ο υπολογιστής και παίρνει το καλύτερο ελληνικό μοντέλο που χωράει. Στα Mac με Apple Silicon μετρά η κοινή μνήμη.</p>
+      <div class="card tbl"><table>
+        <tr><th>Κατηγορία</th><th>Υλικό</th><th>Μοντέλο συνομιλίας</th><th>Κατέβασμα</th></tr>
+        <tr><td>high</td><td>RAM ≥ 16 GB ή VRAM ≥ 8 GB</td><td><code>gemma3:12b</code></td><td>8.2 GB + 1.2 GB</td></tr>
+        <tr><td>standard</td><td>12–16 GB RAM</td><td><code>ilsp/meltemi-instruct</code></td><td>5.6 GB + 1.2 GB</td></tr>
+        <tr><td>light</td><td>8–12 GB RAM</td><td><code>gemma3:4b</code></td><td>3.4 GB + 1.2 GB</td></tr>
+        <tr><td>minimal</td><td>&lt; 8 GB RAM</td><td>μόνο αν είναι master</td><td>1.2 GB</td></tr>
+      </table></div>
+      <p class="muted" style="margin-top:10px;font-size:13px">Όλοι παίρνουν και το <code>bge-m3</code> (1.2 GB) για την αναζήτηση. Οι πιο αδύναμοι workers δεν συζητούν, μόνο βοηθούν στο διάβασμα των εγγράφων.</p>
+    </div>
+
+    <div class="block" id="t-stack">
+      <div class="kicker">Τεχνολογίες</div>
+      <h3>Τι έχει μέσα</h3>
+      <div class="card tbl"><table>
+        <tr><th>Κομμάτι</th><th>Τι χρησιμοποιεί</th><th>Γιατί</th></tr>
+        <tr><td>Πρόγραμμα</td><td>Go, <code>CGO_ENABLED=0</code>, cobra</td><td>Ένα αρχείο που τρέχει παντού, χωρίς να εγκαταστήσεις τίποτα άλλο</td></tr>
+        <tr><td>Εκτέλεση AI</td><td>Ollama (κατεβαίνει αυτόματα)</td><td>Αξιοποιεί CPU, κάρτες NVIDIA και Apple Silicon χωρίς ρυθμίσεις</td></tr>
+        <tr><td>Διανύσματα</td><td>chromem-go</td><td>Η αναζήτηση δεν χρειάζεται ξεχωριστή βάση δεδομένων</td></tr>
+        <tr><td>PDF</td><td>PDFium σε WebAssembly (wazero)</td><td>Διαβάζει σωστά και τα δύστροπα PDF</td></tr>
+        <tr><td>Εύρεση κόμβων</td><td>mDNS + UDP broadcast</td><td>Οι υπολογιστές βρίσκονται μόνοι τους, χωρίς να γράψεις IP</td></tr>
+        <tr><td>Πίνακας</td><td>React 19, Vite, Tailwind 4 (go:embed)</td><td>Η εφαρμογή είναι μέσα στο πρόγραμμα και δεν φορτώνει τίποτα απ' έξω</td></tr>
+        <tr><td>Εφαρμογή</td><td>Wails (WebKit στο macOS, WebView2 στα Windows)</td><td>Κανονική εφαρμογή υπολογιστή· ο πίνακας δεν ανοίγει από το δίκτυο</td></tr>
+        <tr><td>Κρυπτογράφηση</td><td>TLS 1.3, πιστοποιητικό σε κάθε υπολογιστή (mTLS)</td><td>Ό,τι ταξιδεύει στο δίκτυο δεν διαβάζεται και δεν αλλοιώνεται</td></tr>
+        <tr><td>Εικόνες</td><td>stable-diffusion.cpp + Z-Image-Turbo</td><td>Οι εικόνες ζωγραφίζονται στον υπολογιστή σου</td></tr>
+      </table></div>
+    </div>
+
+    <div class="block" id="t-iris">
+      <div class="kicker">Ίρις</div>
+      <h3>Η Ίρις: σχέδια με χάρακα, εικόνες με πινέλο</h3>
+      <div class="two">
+        <div class="card"><h4>Logo και εικονίδια</h4>
+          <p class="soft" style="font-size:14px">Τα μοντέλα AI τα πάνε χάλια με τα ακριβή σχήματα. Γι' αυτό η Ίρις δεν πιάνει η ίδια μολύβι. Αποφασίζει την ιδέα, το σύμβολο (από ~38 σχεδιασμένα στο χέρι), τη διάταξη, τα χρώματα και τη γραμματοσειρά, και τον χάρακα τον κρατά ο κώδικας. Έτσι τα γράμματα δεν βγαίνουν στραβά και τα χρώματα διαβάζονται πάντα. Σου δίνει τρεις εκδοχές να διαλέξεις.</p></div>
+        <div class="card"><h4>Ζωγραφική</h4>
+          <p class="soft" style="font-size:14px">Της λες τι θέλεις στα ελληνικά. Εκείνη το γράφει σαν περιγραφή για το Z-Image-Turbo, και βλέπεις την εικόνα να ξεθολώνει όσο ζωγραφίζεται. Θέλει λίγη υπομονή:</p>
+          <div class="bars">
+            <div class="bar">768×768<div><span style="width:57%"></span></div><b>113 s</b></div>
+            <div class="bar">960×640 (app)<div><span style="width:71%"></span></div><b>~140 s</b></div>
+            <div class="bar">1024×1024 HD<div><span style="width:100%"></span></div><b>196 s</b></div>
+          </div>
+          <p class="muted" style="font-size:12px;margin-top:10px">Μετρημένο σε Apple M5 με 17 GB. Τα αρχεία της (~6.7 GB) κατεβαίνουν την πρώτη φορά που θα της ζητήσεις εικόνα.</p></div>
+      </div>
+    </div>
+
+    <div class="block" id="t-forge">
+      <div class="kicker">Ήφαιστος</div>
+      <h3>Ο Ήφαιστος: αυτοματισμοί που ζητούν άδεια</h3>
+      <p>Του γράφεις «τακτοποίησε τις Λήψεις μου κάθε Δευτέρα στις 9». Φτιάχνει ένα σχέδιο, και πριν αγγίξει οτιδήποτε σου δείχνει ακριβώς τι θα κάνει: ποια αρχεία, πού θα πάνε. Τα «κάθε Δευτέρα» και «πάνω από 60 μέρες» τα διαβάζει ο κώδικας και όχι το μοντέλο, για να μη χαθούν στη μετάφραση.</p>
+      <div class="two">
+        <div class="card"><h4>Πώς του δίνεις άδεια</h4><ul class="checks">
+          <li><b>Μία φορά για όλα:</b> λες «ναι» στο σχέδιο. Αν αλλάξει έστω κι ένα βήμα, ξαναρωτά.</li>
+          <li><b>Βήμα-βήμα:</b> λες «ναι» σε κάθε βήμα χωριστά.</li>
+          <li><b>Αυτόματα:</b> μόνο για αρχεία και μόνο στους φακέλους που διάλεξες. Για εντολές ρωτά πάντα.</li>
+        </ul></div>
+        <div class="card"><h4>Τι δεν κάνει ποτέ</h4><ul class="checks">
+          <li>Δεν βγαίνει από τον φάκελο του χρήστη, και δεν αγγίζει Library, AppData ή κρυφούς φακέλους.</li>
+          <li>Δεν σβήνει οριστικά. Ό,τι «σβήνει» πάει στον Κάδο.</li>
+          <li>Δεν πειράζει τον υπολογιστή ενός συναδέλφου, αν εκείνος δεν το επιτρέψει από τον δικό του υπολογιστή.</li>
+          <li>Δεν τρέχει εντολές που το μοντέλο «φαντάστηκε».</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="block" id="t-sec">
+      <div class="kicker">Ασφάλεια και ιδιωτικότητα</div>
+      <h3>Τι φεύγει από το γραφείο; Τίποτα δικό σας.</h3>
+      <div class="two">
+        <div class="card"><h4>Τι σου υποσχόμαστε</h4><ul class="checks">
+          <li>Τα έγγραφα, οι ερωτήσεις, οι απαντήσεις και οι εικόνες μένουν στο δίκτυο του γραφείου.</li>
+          <li>Στο internet βγαίνει μόνο για να κατεβάσει τα εργαλεία του: Ollama (GitHub), μοντέλα (registry.ollama.ai), Z-Image (huggingface). Όλα ελέγχονται με sha256.</li>
+          <li>Δεν στέλνει στατιστικά πουθενά και δεν φορτώνει τίποτα απ' έξω (CSP <code>default-src 'self'</code>).</li>
+          <li>Ό,τι ταξιδεύει ανάμεσα στους υπολογιστές είναι κρυπτογραφημένο (TLS 1.3): ερωτήσεις, απαντήσεις, έγγραφα, μοντέλα. Το δοκιμάσαμε καταγράφοντας την κίνηση: ούτε μια λέξη δεν διαβάζεται.</li>
+          <li>Κάθε υπολογιστής παίρνει δικό του πιστοποιητικό από τον master. Χωρίς αυτό, δεν μπαίνει κανείς· ούτε κάποιος που προσποιείται τον master.</li>
+          <li>Το token ζεύξης δεν ταξιδεύει ποτέ στο δίκτυο: ο νέος υπολογιστής αποδεικνύει ότι το ξέρει, και ο master το ίδιο. Φαίνεται μόνο πάνω στον ίδιο τον master.</li>
+          <li>Ο πίνακας ανοίγει μόνο από την εφαρμογή, πάνω στον ίδιο τον υπολογιστή. Από το δίκτυο δεν ανοίγει καθόλου.</li>
+          <li>Από τις φωτογραφίες που ανεβάζεις σβήνονται τα κρυφά στοιχεία (EXIF), και δεν κρατιούνται.</li>
+        </ul></div>
+        <div class="card"><h4>Τι καλό είναι να ξέρεις</h4><ul class="checks warn">
+          <li>Η κρυπτογράφηση προστατεύει ό,τι ταξιδεύει, όχι έναν υπολογιστή που έχει ήδη παραβιαστεί. Κράτα τους υπολογιστές ενημερωμένους, και το token μακριά από τα email.</li>
+          <li>Από κινητό δεν ανοίγει: η εφαρμογή θέλει υπολογιστή με εγκατάσταση.</li>
+          <li>Το AI κάνει και λάθη. Γι' αυτό η Αθηνά σου δείχνει πάντα την πηγή: μια ματιά και ξέρεις.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="block" id="t-ports">
+      <div class="kicker">Θύρες</div>
+      <h3>Τι ανοίγει στο δίκτυο</h3>
+      <div class="card tbl"><table>
+        <tr><th>Θύρα</th><th>Πρωτόκολλο</th><th>Ποιος</th><th>Τι</th></tr>
+        <tr><td>7470</td><td>TCP · TLS 1.3</td><td>κάθε υπολογιστής</td><td>εργασίες, heartbeat, μοντέλα· μόνο με πιστοποιητικό του γραφείου</td></tr>
+        <tr><td>7471</td><td>UDP</td><td>master</td><td>απαντήσεις εύρεσης (broadcast)</td></tr>
+        <tr><td>5353</td><td>UDP</td><td>όλοι</td><td>mDNS (<code>_lanmind._tcp</code>)</td></tr>
+        <tr><td>7469</td><td>TCP</td><td>μόνο localhost</td><td>ο πίνακας, για την εφαρμογή του ίδιου υπολογιστή (με κλειδί)</td></tr>
+        <tr><td>11434</td><td>TCP</td><td>μόνο localhost</td><td>Ollama</td></tr>
+        <tr><td>7473</td><td>TCP</td><td>μόνο localhost (master)</td><td>sd-server για τις εικόνες της Ίριδας</td></tr>
+      </table></div>
+    </div>
+
+    <div class="block" id="t-installer">
+      <div class="kicker">Installer</div>
+      <h3>Τι ακριβώς αλλάζει στον υπολογιστή σου</h3>
+      <p>Όλα μπαίνουν μόνο για τον δικό σου χρήστη. Στο τέλος ο installer σου δίνει λίστα με ό,τι άλλαξε (<code>install-manifest.txt</code>) και κρατά αναλυτικό ιστορικό. Αν θες πρώτα να δεις τι θα κάνει χωρίς να αλλάξει τίποτα, τρέξ' τον με <code>--dry-run</code>.</p>
+      <div class="card tbl"><table>
+        <tr><th></th><th>macOS</th><th>Windows</th><th>Linux</th></tr>
+        <tr><td>Πρόγραμμα</td><td><code>~/Library/Application Support/FragkiskosOSource</code></td><td><code>%LOCALAPPDATA%\FragkiskosOSource</code></td><td><code>~/.local/share/fragkiskosource</code></td></tr>
+        <tr><td>Εφαρμογή</td><td><code>~/Applications/FragkiskosOSource.ai.app</code> (τοπική υπογραφή)</td><td><code>FragkiskosOSource.exe</code>, μενού Έναρξη, επιφάνεια εργασίας</td><td><code>.desktop</code> στο μενού</td></tr>
+        <tr><td>Αυτόματη εκκίνηση</td><td>LaunchAgent (επανεκκίνηση μετά από σφάλμα)</td><td>HKCU\…\Run, χωρίς παράθυρο</td><td>systemd user unit</td></tr>
+        <tr><td>Τείχος προστασίας</td><td>ερώτηση του macOS στην πρώτη εκκίνηση</td><td>ένας κανόνας, Ιδιωτικό/Τομέας (UAC μία φορά)</td><td>οδηγίες για ufw</td></tr>
+        <tr><td>Δεδομένα</td><td colspan="3"><code>~/.lan-mind</code>: ευρετήριο, workers, εικόνες, ιστορικό, πιστοποιητικά (<code>tls/</code>) και το κλειδί του πίνακα (<code>ui.json</code>), όλα ορατά μόνο σε σένα. Αν το απεγκαταστήσεις, τα κρατά, εκτός αν πεις να φύγουν. Και τότε πάνε στον Κάδο, όχι στο πουθενά.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="block" id="t-limits">
+      <div class="kicker">Περιορισμοί</div>
+      <h3>Τι δεν κάνει (ακόμα)</h3>
+      <div class="card" style="padding:20px;margin-top:20px"><ul class="checks warn">
+        <li>Στο Linux η εφαρμογή δεν είναι ακόμα έτοιμη: εκεί ο πίνακας ανοίγει σε τοπικό παράθυρο Chrome/Edge, πάλι μόνο από τον ίδιο υπολογιστή.</li>
+        <li>Δεν έχει ακόμα ψηφιακή υπογραφή, οπότε το macOS και τα Windows θα σε ρωτήσουν την πρώτη φορά αν το εμπιστεύεσαι. Πιο κάτω λέμε τι να πατήσεις.</li>
+        <li>Ο installer για Mac έχει δοκιμαστεί. Για Windows και Linux δεν έχει περάσει ακόμα από πραγματικό υπολογιστή.</li>
+        <li>Η Ίρις ζωγραφίζει προς το παρόν μόνο σε Mac με Apple Silicon.</li>
+        <li>Την πρώτη φορά χρειάζεται internet και περίπου 9 GB χώρο στον master.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── download ─────────────────────────────────────────────────────── -->
+<section id="download">
+  <div class="wrap">
+    <div class="kicker">04 · Λήψη</div>
+    <h2>Κατέβασέ το</h2>
+    <p class="lead">Διάλεξε το σύστημά σου. Μέσα στο zip είναι το πρόγραμμα, ο installer, η απεγκατάσταση και ένα σύντομο «διάβασέ με». <span class="js-release muted"></span></p>
+    <div class="dl-grid" id="dl-grid"></div>
+    <div class="card notice">
+      <div><b>Σε Mac:</b> αν σου πει ότι «δεν μπορεί να επαληθευτεί ο προγραμματιστής», κάνε δεξί κλικ στο «Εγκατάσταση FragkiskosOSource.command» και πάτα Άνοιγμα.</div>
+      <div><b>Σε Windows:</b> πρώτα αποσυμπίεσε το zip. Αν βγει το μπλε παράθυρο «Τα Windows προστάτευσαν τον υπολογιστή σας», πάτα «Περισσότερες πληροφορίες» και μετά «Εκτέλεση οπωσδήποτε».</div>
+      <div><b>Θες να σιγουρευτείς ότι κατέβηκε σωστά;</b> Πάτα πάνω στο sha256 για να το αντιγράψεις και σύγκρινέ το με <code>shasum -a 256 αρχείο.zip</code> (Mac/Linux) ή <code>Get-FileHash αρχείο.zip</code> (Windows). Όλα μαζί είναι στο <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a>.</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><span id="logo2"></span><span>FragkiskosOSource<b>.ai</b></span></a>
+    <span>Τοπική AI για το γραφείο. Τα δεδομένα σας μένουν δικά σας.</span>
+    <span class="mono js-version" style="font-size:12px"></span>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script src="downloads/downloads.js"></script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // ── pixel portraits (same sprites as web/ui/src/components/Avatar.tsx) ──
+  var PAL = { o: "#ff5b1f", d: "#c23d0a", h: "#ffa47a", y: "#f5b546", g: "#b9b2a8", s: "#5d5852", w: "#f7f4ef", k: "#0b0b0b", p: "#a78bfa", b: "#4ea8ff", n: "#3ccf8e" };
+  var SPRITES = {
+    knowledge: ["............", ".d........d.", ".dd......dd.", ".oooooooooo.", "oowwwoowwwoo", "oowkwoowkwoo", "oowwwoowwwoo", ".ooooyyoooo.", ".odoooooodo.", ".oodoooodoo.", "..oooooooo..", "...y....y..."],
+    assistant: ["............", "....oooo....", "...ohoooo...", "w.oooooooo.w", "wwddddddddww", ".w.gggggg.w.", "...gwggwg...", "...gggggg...", "...ggssgg...", "....gggg....", "....s..s....", "...ssssss..."],
+    editor: ["............", "..yy....yy..", ".yooooooooy.", ".oggggggggo.", "yoggggggggoy", ".ogwggggwgo.", ".oggggggggo.", ".ogggddgggo.", ".ooggggggoo.", ".oo.gggg.oo.", ".o..ssss..o.", "...ssssss..."],
+    file: ["............", "...oooooo...", "..oooooooo..", ".owkoooowko.", ".oooowkoooo.", "owkoooooowko", "oooowwwwoooo", "oooowkkwoooo", "oooowwwwoooo", ".owkoooowko.", "..oooooooo..", "...d.dd.d..."],
+    image: ["...pppppp...", "..pbbbbbbp..", ".pbnnnnnnbp.", ".bn.gggg.nb.", "pn.gggggg.np", "...gwggwg...", "...gggggg...", "...gghhgg...", "....gggg....", ".....ss.....", "...ssssss...", "..ssoooss..."],
+    forge: ["........ddd.", "..ggggg.ddd.", ".ggggggg.s..", ".gwkgwkg.s..", ".ggggggg.s..", ".gooooog.s..", "..ooooo..s..", "...ooo...s..", "..sssssss...", ".sssssssss..", "...yyyyyy...", "....yyyy...."]
+  };
+  function avatar(id, size) {
+    var svg = el("svg", { viewBox: "-1.5 -1.5 15 15", width: size, height: size, "shape-rendering": "crispEdges", "aria-hidden": "true" });
+    el("rect", { x: -1.5, y: -1.5, width: 15, height: 15, rx: 2.5, fill: "#161412" }, svg);
+    SPRITES[id].forEach(function (row, y) {
+      for (var x = 0; x < row.length; x++) {
+        var c = row[x];
+        if (!PAL[c]) continue;
+        var r = el("rect", { x: x, y: y, width: 1.02, height: 1.02, fill: PAL[c] }, svg);
+        if (c === "w" || c === "k") r.setAttribute("class", "px-eye");
+      }
+    });
+    return svg;
+  }
+  document.getElementById("logo").appendChild(avatar("knowledge", 28));
+  document.getElementById("logo2").appendChild(avatar("knowledge", 24));
+
+  var AGENTS = [
+    ["knowledge", "KNW", "Αθηνά", "Η βιβλιοθηκάριος", "Ρώτα τη ό,τι θες για τα έγγραφα της εταιρείας. Σου απαντά και σου δείχνει από ποιο αρχείο και ποια σελίδα το πήρε.", "Δεν μαντεύω ποτέ. Αν δεν το έχω, σου λέω τι έχω."],
+    ["assistant", "AST", "Ερμής", "Ο αγγελιοφόρος", "Για όλα τα υπόλοιπα: ένα email που δεν σου βγαίνει, μια ιδέα, μια γρήγορη ερώτηση. Σου λέει πάντα πότε μιλάει από δικά του και όχι από τα έγγραφα.", "Φτερά στο κράνος, όχι στα λόγια."],
+    ["editor", "EDT", "Καλλιόπη", "Η επιμελήτρια", "Της δίνεις ένα κείμενο που «μυρίζει» AI και σου το επιστρέφει να ακούγεται σαν άνθρωπος. Σου δείχνει και τι άλλαξε.", "Αλλεργική στο «στον σημερινό ταχέως μεταβαλλόμενο κόσμο»."],
+    ["file", "FIL", "Άργος", "Ο πανόπτης", "Του δίνεις ένα αρχείο, ακόμα και σκαναρισμένο, και τον ρωτάς ό,τι θες γι' αυτό. Τα διαβάζει όλα, και τα ψιλά γράμματα.", "Κανένα υποσέλιδο δεν μου ξεφεύγει."],
+    ["image", "IMG", "Ίρις", "Η γραφίστρια", "Logo, εικονίδια, εικόνες από το μηδέν. Κι αν της δείξεις μια φωτογραφία, σου λέει τι βλέπει.", "Ακουαρέλα, φωτογραφία ή logo. Ποτέ Comic Sans."],
+    ["forge", "FRG", "Ήφαιστος", "Ο σιδεράς των workers", "Του λες «καθάριζε τις Λήψεις μου κάθε Δευτέρα» και φτιάχνει έναν μικρό βοηθό που το κάνει. Δεν κουνάει δαχτυλάκι αν δεν πεις εσύ «ναι».", "Τα αυτόματα τα έφτιαχνα πριν γίνει μόδα."]
+  ];
+  var list = document.getElementById("agent-list");
+  AGENTS.forEach(function (a) {
+    var card = document.createElement("article");
+    card.className = "card agent";
+    card.appendChild(avatar(a[0], 56));
+    var head = document.createElement("div");
+    head.innerHTML = '<div class="code"></div><h3></h3><div class="role"></div>';
+    head.children[0].textContent = a[1]; head.children[1].textContent = a[2]; head.children[2].textContent = a[3];
+    card.appendChild(head);
+    var p = document.createElement("p"); p.textContent = a[4]; card.appendChild(p);
+    var q = document.createElement("q"); q.textContent = a[5]; card.appendChild(q);
+    list.appendChild(card);
+  });
+
+  // ── halftone orb (same maths as the app's Orb) ──
+  var orb = document.getElementById("orb");
+  el("circle", { r: 55, fill: "none", stroke: "currentColor", "stroke-opacity": ".15", "stroke-dasharray": "1 3" }, orb);
+  var g = el("g", { "class": "orb-spin" }, orb);
+  el("ellipse", { rx: 57, ry: 18, fill: "none", stroke: "#ff5b1f", "stroke-opacity": ".35", "stroke-dasharray": "2 4", transform: "rotate(-18)" }, g);
+  el("circle", { cx: 57, cy: 0, r: 1.8, fill: "#ff5b1f", transform: "rotate(-18)" }, g);
+  var R = 46, step = 4.2;
+  for (var y = -R; y <= R; y += step) for (var x = -R; x <= R; x += step) {
+    var d = Math.hypot(x, y); if (d > R) continue;
+    var z = Math.sqrt(R * R - d * d) / R, light = Math.max(0, (x * -0.45 + y * -0.55) / R + z * 0.9), rad = 0.35 + light * 1.05;
+    if (rad < 0.45) continue;
+    el("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: Math.min(rad, 1.6).toFixed(2), fill: light > 0.95 ? "#ff7a45" : "#ff5b1f", opacity: (0.25 + Math.min(light, 1) * 0.75).toFixed(2) }, orb);
+  }
+
+  // ── terminal: a real install, replayed ──
+  var LINES = [
+    ["h", "━━ [1/9] Έλεγχος του υπολογιστή"],
+    ["", "   Σύστημα:      macOS 27.2 (arm64)"],
+    ["", "   Μνήμη:        17.2 GB · 10 πυρήνες"],
+    ["", "   Ελεύθερα:     162.7 GB"],
+    ["g", "   ✓ Το πρόγραμμα είναι ακέραιο (sha256 1a33ac42e779…)"],
+    ["h", "━━ [2/9] Ρυθμίσεις"],
+    ["w", "   Διάλεξε 1 ή 2 [1]: 1"],
+    ["", "   Μοντέλα AI: bge-m3, gemma3:12b (~9.4 GB)"],
+    ["h", "━━ [3/9] Αντιγραφή του προγράμματος"],
+    ["d", "   Γιατί: για να μη χαθεί αν σβήσεις τα αρχεία της εγκατάστασης."],
+    ["c", "   $ cp lan-mind ~/Library/Application\\ Support/FragkiskosOSource/"],
+    ["g", "   ✓ Αντιγράφηκε το πρόγραμμα"],
+    ["c", "   $ xattr -dr com.apple.quarantine …/lan-mind"],
+    ["g", "   ✓ Αφαιρέθηκε η σήμανση καραντίνας"],
+    ["h", "━━ [6/9] Εικονίδιο εφαρμογής"],
+    ["c", "   → γράφω ~/Applications/FragkiskosOSource.ai.app"],
+    ["h", "━━ [7/9] Αυτόματη εκκίνηση"],
+    ["c", "   → γράφω ~/Library/LaunchAgents/ai.fragkiskosource.lan-mind.plist"],
+    ["h", "━━ [9/9] Πρώτη εκκίνηση"],
+    ["c", "   $ launchctl bootstrap gui/501 …plist"],
+    ["", "     │ ● Ρόλος: MASTER"],
+    ["", "     │   Token ζεύξης: LM-7QK2-M4XD-9PTA-W3RC-BN6E"],
+    ["", "     │   ↓ gemma3:12b  ██████████░░░░░░░░░░  52%  4.3 / 8.2 GB"],
+    ["", "     │   ↓ gemma3:12b  ████████████████████ 100%  8.2 / 8.2 GB"],
+    ["g", "     │ ✓ Έτοιμο · κατηγορία high · μοντέλα: bge-m3, gemma3:12b"],
+    ["h", "━━ Ολοκληρώθηκε"],
+    ["w", "   Άνοιγμα: το εικονίδιο FragkiskosOSource.ai ή «lan-mind app»"]
+  ];
+  var term = document.getElementById("term");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function line(l) { var s = document.createElement("span"); if (l[0]) s.className = l[0]; s.textContent = l[1] + "\n"; return s; }
+  if (reduce) { LINES.forEach(function (l) { term.appendChild(line(l)); }); }
+  else {
+    var i = 0, started = false;
+    var play = function () {
+      if (i >= LINES.length) { term.lastChild.classList.add("caret"); setTimeout(function () { term.textContent = ""; i = 0; play(); }, 6000); return; }
+      term.appendChild(line(LINES[i++]));
+      term.scrollTop = term.scrollHeight;
+      setTimeout(play, LINES[i - 1][0] === "h" ? 650 : 260);
+    };
+    new IntersectionObserver(function (es) { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .3 }).observe(term);
+  }
+
+  // ── downloads ──
+  var R2 = window.FOS_RELEASE || { version: "", files: [] };
+  var PLAT = {
+    "macos-arm64": { name: "macOS", sub: "Apple Silicon (M1–M5)", os: "mac", req: ["macOS 12 ή νεότερο", "16 GB μνήμη για τον master", "Εικόνες Ίριδας: ναι"] },
+    "macos-x64": { name: "macOS", sub: "Intel", os: "mac", req: ["macOS 12 ή νεότερο", "16 GB μνήμη για τον master", "Εικόνες Ίριδας: όχι ακόμα"] },
+    "windows-x64": { name: "Windows", sub: "10 / 11 · 64-bit", os: "win", req: ["Windows 10 (1809+) ή 11", "Κάρτα NVIDIA προαιρετική", "Δίκτυο «Ιδιωτικό»"] },
+    "linux-x64": { name: "Linux", sub: "x86_64", os: "linux", req: ["systemd για αυτόματη εκκίνηση", "Παράθυρο: Chrome/Edge/Chromium"] },
+    "linux-arm64": { name: "Linux", sub: "arm64", os: "linux", req: ["systemd για αυτόματη εκκίνηση", "π.χ. Raspberry Pi 5 ως worker"] }
+  };
+  var ICON = {
+    mac: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>',
+    win: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>',
+    linux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m7 9 3 2.5L7 14M12 14h5"/></svg>'
+  };
+  function mine() {
+    var ua = navigator.userAgent;
+    if (/Windows/.test(ua)) return "windows-x64";
+    if (/Mac OS X|Macintosh/.test(ua)) return "macos-arm64";
+    if (/Linux/.test(ua) && !/Android/.test(ua)) return /aarch64|arm64/.test(ua) ? "linux-arm64" : "linux-x64";
+    return "";
+  }
+  function mb(b) { return (b / 1e6).toFixed(1) + " MB"; }
+  var my = mine(), grid = document.getElementById("dl-grid");
+  var order = ["macos-arm64", "windows-x64", "linux-x64", "macos-x64", "linux-arm64"];
+  var files = R2.files.slice().sort(function (a, b) { return order.indexOf(a.platform) - order.indexOf(b.platform); });
+  files.forEach(function (f) {
+    var p = PLAT[f.platform]; if (!p) return;
+    var c = document.createElement("div");
+    c.className = "card dl" + (f.platform === my ? " mine" : "");
+    c.innerHTML = '<div class="dl-head">' + ICON[p.os] + '<div><h3></h3><small></small></div></div>' +
+      '<div class="meta"><span class="js-size"></span><span class="sha" title="Αντιγραφή sha256"></span></div><ul></ul>' +
+      '<a class="btn" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Λήψη .zip</a>';
+    c.querySelector("h3").textContent = p.name;
+    c.querySelector("small").textContent = p.sub;
+    c.querySelector(".js-size").textContent = mb(f.bytes) + " · " + f.file.replace(/^FragkiskosOSource-[^-]+(-dirty)?-/, "").replace(".zip", "");
+    var sha = c.querySelector(".sha"); sha.textContent = "sha256 " + f.sha256.slice(0, 16) + "…";
+    sha.addEventListener("click", function () { copy(f.sha256, "Αντιγράφηκε το sha256"); });
+    p.req.forEach(function (r) { var li = document.createElement("li"); li.textContent = r; c.querySelector("ul").appendChild(li); });
+    var a = c.querySelector("a"); a.href = "downloads/" + f.file;
+    if (f.platform === my) a.classList.add("primary");
+    grid.appendChild(c);
+  });
+  if (!files.length) grid.innerHTML = '<div class="card dl"><h3>Δεν υπάρχουν αρχεία ακόμα</h3><p class="muted">Τρέξε <code>make site</code> για να μπουν τα zip.</p></div>';
+
+  var main = files.filter(function (f) { return f.platform === my; })[0];
+  if (main) {
+    var p = PLAT[main.platform];
+    document.querySelector(".js-main-dl").href = "downloads/" + main.file;
+    document.querySelector(".js-main-dl").setAttribute("download", "");
+    document.querySelector(".js-main-label").textContent = "Λήψη για " + p.name;
+    document.querySelector(".js-main-note").innerHTML = "";
+    document.querySelector(".js-main-note").append(p.sub + " · " + mb(main.bytes) + " · ", Object.assign(document.createElement("a"), { href: "#download", textContent: "άλλα συστήματα" }));
+  }
+  document.querySelectorAll(".js-version").forEach(function (e) { e.textContent = R2.version ? "έκδοση " + R2.version : ""; });
+  if (R2.date) document.querySelector(".js-release").textContent = "Έκδοση " + R2.version + " · " + R2.date + ".";
+
+  var toast = document.getElementById("toast"), tt;
+  function copy(text, msg) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(function () {}).then(function () {
+      toast.textContent = msg; toast.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove("on"); }, 1600);
+    });
+  }
+})();
+</script>
+</body>
+</html>

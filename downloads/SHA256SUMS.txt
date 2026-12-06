@@ -1,0 +1,5 @@
+361ad05ffdc306206e0c8d7efdd5e59589c61a3af82322e67d6065aacfc729f7  FragkiskosOSource-v0.2.0-linux-arm64.zip
+db69d417e33102713786ecf10f50314939fa69c529993e137fb46edcc430a3a3  FragkiskosOSource-v0.2.0-linux-x64.zip
+6887cbe383df89b568ccad8944e6a1b50fe4d2849f442935e01cca542e5ce4dc  FragkiskosOSource-v0.2.0-macos-arm64.zip
+ed4883d5599ed60c9a8c8a46d9d806ca8f25192e444503e2f410a2c227be80bf  FragkiskosOSource-v0.2.0-macos-x64.zip
+e07be267885c0669304b30dba973447149624ee320719e27d55f0962a44ffe6d  FragkiskosOSource-v0.2.0-windows-x64.zip
