@@ -112,6 +112,8 @@ header .btn { padding: 8px 12px; }
 .dl { padding: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; }
 .dl.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .dl.mine::after { content: "για τον υπολογιστή σου"; position: absolute; top: -10px; right: 14px; background: var(--accent); color: #fff; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; }
+.dl.maybe { border-color: var(--accent); }
+.dl.maybe::after { content: "ίσως ο δικός σου"; position: absolute; top: -10px; right: 14px; background: var(--bg, #fff); color: var(--accent); border: 1px solid var(--accent); font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; }
 .dl-head { display: flex; align-items: center; gap: 12px; }
 .dl-head svg { width: 30px; height: 30px; color: var(--ink); }
 .dl-head small { display: block; font: 11px var(--mono); color: var(--muted); }
@@ -636,21 +638,67 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     win: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>',
     linux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m7 9 3 2.5L7 14M12 14h5"/></svg>'
   };
-  function mine() {
-    var ua = navigator.userAgent;
-    if (/Windows/.test(ua)) return "windows-x64";
-    if (/Mac OS X|Macintosh/.test(ua)) return "macos-arm64";
-    if (/Linux/.test(ua) && !/Android/.test(ua)) return /aarch64|arm64/.test(ua) ? "linux-arm64" : "linux-x64";
+  // Which zip fits this visitor. All of it runs here in the browser: nothing is sent anywhere.
+  function guessOS() {
+    var ua = navigator.userAgent, uad = navigator.userAgentData;
+    if (/iPhone|iPad|iPod|Android/.test(ua) || (uad && uad.mobile)) return "mobile";
+    // Safari on an iPad says "Macintosh"; a real Mac has no touch screen.
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return "mobile";
+    if (/Windows/.test(ua)) return "win";
+    if (/Macintosh|Mac OS X/.test(ua)) return "mac";
+    if (/Linux|X11/.test(ua) && !/CrOS/.test(ua)) return "linux";
     return "";
   }
+  // "arm", "x86" or "" when we cannot tell. Every Mac browser writes "Intel Mac OS X",
+  // so the user agent alone says nothing about Apple Silicon.
+  function gpuArch() {
+    try {
+      var gl = document.createElement("canvas").getContext("webgl");
+      if (!gl) return "";
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      var r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+      if (/Apple M\d/i.test(r)) return "arm";
+      if (/Intel|AMD|Radeon|NVIDIA|GeForce/i.test(r)) return "x86";
+      // Safari hides the GPU name ("Apple GPU"); only Apple Silicon has ASTC textures.
+      if (gl.getExtension("WEBGL_compressed_texture_astc")) return "arm";
+    } catch (e) {}
+    return "";
+  }
+  function uaArch() {
+    var ua = navigator.userAgent;
+    if (/aarch64|arm64|armv8/i.test(ua)) return "arm";
+    if (/x86_64|x64|amd64|Win64|WOW64/i.test(ua)) return "x86";
+    return "";
+  }
+  function guessArch(os) {
+    var fallback = function () { return os === "mac" ? gpuArch() : uaArch(); };
+    var uad = navigator.userAgentData;
+    if (uad && uad.getHighEntropyValues) {
+      // Chrome and Edge tell the processor directly.
+      return uad.getHighEntropyValues(["architecture"]).then(function (v) {
+        return v.architecture === "arm" ? "arm" : v.architecture === "x86" ? "x86" : fallback();
+      }, fallback);
+    }
+    return Promise.resolve(fallback());
+  }
+  // The platforms to suggest: one when sure, both Macs when the processor is unknown.
+  function choose(os, arch) {
+    if (os === "win") return ["windows-x64"];
+    if (os === "mac") return arch === "arm" ? ["macos-arm64"] : arch === "x86" ? ["macos-x64"] : ["macos-arm64", "macos-x64"];
+    if (os === "linux") return arch === "arm" ? ["linux-arm64"] : arch === "x86" ? ["linux-x64"] : ["linux-x64", "linux-arm64"];
+    return [];
+  }
+
   function mb(b) { return (b / 1e6).toFixed(1) + " MB"; }
-  var my = mine(), grid = document.getElementById("dl-grid");
+  var grid = document.getElementById("dl-grid"), cards = {};
   var order = ["macos-arm64", "windows-x64", "linux-x64", "macos-x64", "linux-arm64"];
   var files = R2.files.slice().sort(function (a, b) { return order.indexOf(a.platform) - order.indexOf(b.platform); });
+  var byPlat = {};
   files.forEach(function (f) {
     var p = PLAT[f.platform]; if (!p) return;
+    byPlat[f.platform] = f;
     var c = document.createElement("div");
-    c.className = "card dl" + (f.platform === my ? " mine" : "");
+    c.className = "card dl";
     c.innerHTML = '<div class="dl-head">' + ICON[p.os] + '<div><h3></h3><small></small></div></div>' +
       '<div class="meta"><span class="js-size"></span><span class="sha" title="Αντιγραφή sha256"></span></div><ul></ul>' +
       '<a class="btn" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>Λήψη .zip</a>';
@@ -660,21 +708,48 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
     var sha = c.querySelector(".sha"); sha.textContent = "sha256 " + f.sha256.slice(0, 16) + "…";
     sha.addEventListener("click", function () { copy(f.sha256, "Αντιγράφηκε το sha256"); });
     p.req.forEach(function (r) { var li = document.createElement("li"); li.textContent = r; c.querySelector("ul").appendChild(li); });
-    var a = c.querySelector("a"); a.href = "downloads/" + f.file;
-    if (f.platform === my) a.classList.add("primary");
+    c.querySelector("a").href = "downloads/" + f.file;
+    cards[f.platform] = c;
     grid.appendChild(c);
   });
   if (!files.length) grid.innerHTML = '<div class="card dl"><h3>Δεν υπάρχουν αρχεία ακόμα</h3><p class="muted">Τρέξε <code>make site</code> για να μπουν τα zip.</p></div>';
 
-  var main = files.filter(function (f) { return f.platform === my; })[0];
-  if (main) {
-    var p = PLAT[main.platform];
-    document.querySelector(".js-main-dl").href = "downloads/" + main.file;
-    document.querySelector(".js-main-dl").setAttribute("download", "");
-    document.querySelector(".js-main-label").textContent = "Λήψη για " + p.name;
-    document.querySelector(".js-main-note").innerHTML = "";
-    document.querySelector(".js-main-note").append(p.sub + " · " + mb(main.bytes) + " · ", Object.assign(document.createElement("a"), { href: "#download", textContent: "άλλα συστήματα" }));
+  function note(text, link) {
+    var n = document.querySelector(".js-main-note");
+    n.innerHTML = "";
+    n.append(text, Object.assign(document.createElement("a"), { href: "#download", textContent: link }));
   }
+  function suggest(os, plats) {
+    plats = plats.filter(function (pl) { return byPlat[pl]; });
+    Object.keys(cards).forEach(function (pl) {
+      var on = plats.indexOf(pl) >= 0;
+      cards[pl].classList.toggle("mine", on && plats.length === 1);
+      cards[pl].classList.toggle("maybe", on && plats.length > 1);
+      cards[pl].querySelector("a").classList.toggle("primary", on);
+    });
+    var btn = document.querySelector(".js-main-dl"), label = document.querySelector(".js-main-label");
+    if (os === "mobile") {
+      label.textContent = "Δες τις εκδόσεις";
+      btn.href = "#download"; btn.removeAttribute("download");
+      note("Εγκαθίσταται σε υπολογιστή (Mac, Windows, Linux), όχι σε κινητό · ", "όλα τα αρχεία");
+      return;
+    }
+    if (plats.length === 1) {
+      var f = byPlat[plats[0]], p = PLAT[plats[0]];
+      btn.href = "downloads/" + f.file; btn.setAttribute("download", "");
+      label.textContent = "Λήψη για " + p.name;
+      note(p.sub + " · " + mb(f.bytes) + " · ", "άλλα συστήματα");
+    } else if (plats.length > 1) {
+      var name = PLAT[plats[0]].name;
+      btn.href = "#download"; btn.removeAttribute("download");
+      label.textContent = "Λήψη για " + name;
+      note(name === "macOS" ? "Δες αν ο Mac σου έχει Apple Silicon ή Intel (μενού Apple › Σχετικά με αυτόν τον Mac) · "
+                            : "Διάλεξε x86_64 ή arm64 · ", "δύο εκδόσεις");
+    }
+  }
+  var os = guessOS();
+  if (os === "mobile") suggest(os, []);
+  else if (os) guessArch(os).then(function (arch) { suggest(os, choose(os, arch)); });
   document.querySelectorAll(".js-version").forEach(function (e) { e.textContent = R2.version ? "έκδοση " + R2.version : ""; });
   if (R2.date) document.querySelector(".js-release").textContent = "Έκδοση " + R2.version + " · " + R2.date + ".";
 
